@@ -51,4 +51,4 @@ py -3.11 -m venv .venv
 
 - [Chen, S. Beijing PM2.5，UCI](https://doi.org/10.24432/C5JS49)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 提供。保留原始压缩包，分窗和遮挡在内存中完成。二维数据由代码生成。
 - 方法参考 [Boffi 等的流映射自蒸馏](https://doi.org/10.52202/085713-1121) 和 [Narasimhan 等的约束后验采样](https://doi.org/10.52202/085713-3599)。本项目采用简化的 CPS 对照和自定义终点反馈规则。
-- 使用 OpenAI Codex 辅助编写、调试和验证代码及实验说明。结果由本地数值程序计算。
+
