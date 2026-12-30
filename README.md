@@ -6,7 +6,7 @@
 
 ![集中最优动作集与分散协议对照](figures/fig3.png)
 
-## 快速复算
+## 运行仿真
 
 建议使用 Python 3.12。克隆后在项目根目录运行以下命令。虚拟环境可自行选用。
 
@@ -14,24 +14,27 @@
 git clone --single-branch --branch "智能系统群体协同控制技术" https://github.com/xmjlmm/graduate-coursework.git
 cd graduate-coursework
 python -m pip install -r requirements.txt
-python reproduce.py
+python experiment.py
+python policy_analysis.py
+python hetero.py
+python separate.py
 ```
 
-最后一条命令在临时目录独立运行四个脚本，逐行对比七份 CSV，保留仓库中的原始结果。成功时会打印七条 `OK`，失败时返回非零退出码。仅复算数据需要 NumPy。若只想查看已执行的代码和输出，可直接打开[计算笔记本](通道调度与独立复核.ipynb)，其中包含对称负载实验，非对称实验见下表。
+上述命令生成七份 CSV，会覆盖本地同名结果。数值实验仅依赖 NumPy。可直接查看[通道调度与策略分析笔记本](通道调度与策略分析.ipynb)中的对称负载实验；非对称实验由后两个脚本完成。
 
-Windows 已安装宋体和 Times New Roman 时，可用 `python reproduce.py --figures` 额外校验五幅图的像素。字体版本会影响结果。单独运行 `python graphs.py` 可在 `figures/` 重新绘图。直接运行下表中的脚本会更新对应的本地输出。
+如需绘图，在安装宋体和 Times New Roman 的 Windows 环境运行 `python graphs.py`，生成的五幅图保存在 `figures/`。
 
 ## 报告与工程对照
 
-| 报告位置 | 程序 | 结果与核验内容 |
+| 报告位置 | 程序 | 实验内容与输出 |
 | --- | --- | --- |
 | 第2、3节 | [simulation.py](simulation.py) | 枚举9个状态、21个可行状态动作对，计算转移核、价值函数和动作差 |
-| 第3、4节，表3、表4 | [exact_check.py](exact_check.py) | 有理数策略评价、贝尔曼不等式、编码划分枚举；输出 [exact_values.csv](exact_values.csv) 和 [exact_gaps.csv](exact_gaps.csv) |
+| 第3、4节，表3、表4 | [policy_analysis.py](policy_analysis.py) | 策略成本分解、动作成本差与编码划分枚举；输出 [exact_values.csv](exact_values.csv) 和 [exact_gaps.csv](exact_gaps.csv) |
 | 第4、5节，图4、图5及表5 | [experiment.py](experiment.py) | [负载扫描](load.csv)、[逐次试验](trials.csv)、[检查点汇总](summary.csv) |
 | 第6节 | [hetero.py](hetero.py) → [separate.py](separate.py) | 用同一组随机数比较合并估计、Q学习和分组估计；输出 [hetero.csv](hetero.csv) 和 [separate.csv](separate.csv) |
 | 图1至图5 | [graphs.py](graphs.py) | [示意图及实验曲线](figures/)，图4、图5读取扫描和汇总结果 |
 
-单步运行顺序为 `experiment.py` → `exact_check.py` → `hetero.py` → `separate.py` → `graphs.py`。状态按甲、乙队长的字典序排列，动作0、1、2依次表示等待、甲通行、乙通行。读取策略字符串请保留前导零。[复算指南](复算指南.txt)列出数据字段、随机种子和误差容限。
+单步运行顺序为 `experiment.py` → `policy_analysis.py` → `hetero.py` → `separate.py` → `graphs.py`。状态按甲、乙队长的字典序排列，动作0、1、2依次表示等待、甲通行、乙通行。读取策略字符串请保留前导零。[实验参数与数据说明](实验参数与数据说明.txt)列出数据字段、随机种子和误差容限。
 
 ## 实验设计与关键结果
 
@@ -46,4 +49,4 @@ Windows 已安装宋体和 Times New Roman 时，可用 `python reproduce.py --f
 
 非对称实验保持总到达率为0.90，将两组概率设为0.30和0.60。400次试验中，合并估计、直接贪心和分组估计分别有0、42和397次全状态最优。分组估计保留了同一组跨状态共享信息的优势，同时允许组别差异。该实验采用集中执行，未将对称协议外推至非对称情形。
 
-通信下界限于单轮同步、无差错、确定性无记忆编码及允许在并列最优动作中任选的设定。结果来自理论计算与随机仿真，未使用仓库实测数据。OpenAI Codex 参与模型与代码设计、计算复核和文稿整理。文献依据见[逐篇核验记录](逐篇核验记录.html)，下载后可在浏览器中查看。
+通信下界限于单轮同步、无差错、确定性无记忆编码及允许在并列最优动作中任选的设定。结果来自理论计算与随机仿真，未使用仓库实测数据。OpenAI Codex 参与模型与代码设计、仿真实验和文稿整理。
