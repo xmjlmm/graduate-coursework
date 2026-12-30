@@ -1,0 +1,103 @@
+﻿基于自蒸馏一致性模型的少步约束生成方法研究
+《机器学习》课程论文配套实验
+
+
+一、查阅与运行
+
+只查阅结果时，直接打开“论文结果汇总.txt”。该文件由 src/report.py 从随附 CSV 计算，
+按论文表 3 至表 8 的顺序输出。表 1 为权重定义，表 2 的样本数见汇总首行。
+复测日志文件夹保留了随附权重的独立评估记录，具体计时与论文原记录可能不同。
+运行环境为 Windows 64 位、Python 3.8.6、NumPy 1.24.4、Matplotlib 3.7.5。
+使用 CPU，不需要 GPU 或 PyTorch。已附数据和模型。只有安装依赖时通常需要联网。
+
+将整个文件夹复制到可写位置。在本文件夹的地址栏输入 powershell 并回车。
+若已安装上述依赖，直接执行以下命令。
+
+    python run.py check
+
+若需要单独配置环境，建议使用 64 位 Python 3.8 至 3.11。以下命令使用 Python 3.11
+创建虚拟环境，已安装其他兼容版本时相应替换 -3.11。无需激活虚拟环境。
+
+    py -3.11 -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe run.py check
+
+使用虚拟环境时，下文命令中的 python 均替换为 .\.venv\Scripts\python.exe。
+请在同一目录执行命令，无需解压 data/air.zip。请勿使用 python -O，以免跳过断言。
+
+二、三种运行方式
+
+1. 快速核查    python run.py check
+   校验归档文件 SHA-256、原始数据、网络梯度、57 组模型参数、约束满足情况和观测误差。
+   输出训练、验证、测试窗口数及各表统计。此步骤不重新执行采样。
+
+2. 用已训练模型重新评估    python run.py evaluate
+   将原始数据和权重复制至新建的 evaluate_ 随机后缀目录，逐项运行采样、重复生成、
+   条件补全、气象对照、区间校准和绘图。无需先执行 train。
+   成功时末行显示 OK: 2326 rows match the paper archive (timing excluded).
+   每个脚本的标准输出保存在新目录的同名 .log 中。重抽样区间见 compare.log 和
+   uncertainty.log，汇总见 report.log，图表及明细分别保存在 results 和 v2 中。
+
+3. 从头训练并评估    python run.py train
+   在新建的 train_ 随机后缀目录中仅复制原始数据，依次训练基础模型 36 组、向量条件
+   模型 12 组、逐时模型 9 组，随后自动执行完整评估。随机种子为 42、43、44。
+   训练耗时较长，当前步骤可通过终端提示和各脚本日志查看。每次运行均保留独立输出。
+
+后两种方式按行核对 8 份 CSV，跳过依赖硬件负载的 ms 列。相对和绝对容差均为 1e-8。
+不同计算库或硬件可能引起数值差异，重新训练时尤为明显。若提示数值不符，可根据文件名、
+行号和字段检查新结果。若提示 File changed，请先核对归档是否被编辑或不完整。
+绘图使用 Windows 微软雅黑。其他系统可能需要调整中文字体，已有 PNG 可直接查看。
+如需改动代码，请在副本中工作。归档校验会检测源码改动。
+
+三、源代码与论文的对应关系
+
+src/train.py           数据分窗、二维合成分布、神经网络、Adam、EMA 和中点自蒸馏，式（1）至（3）。
+src/evaluate.py        sample 函数实现终点反馈及末端校正，式（4）、（5）及表 1。
+src/ensemble.py        每个窗口重复生成 32 条路径，取逐时中位数并统计区间。
+src/conditional.py     条件向量模型与对数残差，式（6）。
+src/compare.py         插值、岭回归和向量条件模型对比，验证集选择融合权重。
+src/weather.py         气象与时间特征、逐时条件生成及直接回归训练。
+src/weather_test.py    逐时预测、掩码检查、验证集选权、配对分块重抽样和图 5。
+src/uncertainty.py     导入 weather_test 后完成区间校准和评分，式（7）。
+src/figures.py         生成论文图 1 至图 4。
+src/verify.py          数据、基础模型与约束检查。
+src/report.py          检查全部模型参数并生成论文表格的数值汇总。
+
+四、数据和图表索引
+
+results/toy.csv                   表 3、表 4，二维分布与几何约束，共 1512 行。
+results/air.csv                   表 5，无条件模型补全与插值，共 684 行。
+results/ensemble.csv              表 6，重复生成，共 48 行。
+v2/validation.csv、metrics.csv     第 4.5 节，向量模型验证与测试，共 11、28 行。
+v2/weather_validation.csv         第 4.7 节，逐时模型验证，共 11 行。
+v2/weather_metrics.csv            表 7，逐时模型测试，共 20 行。
+v2/interval.csv                   表 8，三种尺度的区间比较，共 12 行。
+results/geometry.png、budget.png、series.png、gap.png 和 v2/weather.png 依次对应图 1 至图 5。
+
+results 中以种子编号结尾的 NPZ 为基础权重，v2 中 cond_ 和 w_ 开头的 NPZ 为扩展权重。
+每组 arr_0 至 arr_5 依次存储三层网络的权重与偏置。results/*_examples.npz 为绘图样本。
+v2/test_*.npz 保存向量模型轨迹和预测，v2/weather_*.npz 保存逐时真值、预测与尺度估计输入。
+可用 numpy.load 读取。weather 文件中的 lo、hi 是校准前输出，不能直接视为最终预测区间。
+
+五、统计口径与数据来源
+
+二维分布由 train.py 的 synth 生成。plane、disk、both 分别为半平面、圆盘和交集。
+end 为仅末端校正，fixed、linear、square、adaptive 为固定、线性、二次和自适应反馈。
+cps 为简化实现。表 3 至表 5 的生成方法按 nfe=7 比较，线性插值无需网络调用。
+sw、mmd 为分布差异指标。表 3 的 pre 为末次校正前可行比例，ms 为每批采样耗时（毫秒）。
+
+北京 PM2.5 浓度单位为 μg/m³。每个窗口 48 小时，训练集为 2010 至 2012 年，验证与
+区间校准用 2013 年，测试用 2014 年。只保留浓度完整窗口，在中央模拟 5、14、24、34
+小时连续缺失，对应名义比例 10%、30%、50%、70%。四种长度等权，误差只统计缺口。
+line 或 interp 为线性插值，plain 为基础特征逐时模型，psd 为扩展特征条件模型，
+mix 为融合结果，reg 为直接回归。向量与逐时模型的融合权重分别为 0.3 和 0.9。
+区间的 constant、level、flow 共用同一回归中心。coverage 按 0 至 1 记录，为逐小时覆盖率。
+扩展实验假设缺口内同步气象可用。测试年份曾用于前期分析，结论限于探索性比较。
+
+原始文件 data/air.zip 保留 UCI 压缩包，读取后在内存中分窗并构造人工缺口。
+Chen, S. (2015). Beijing PM2.5. UCI Machine Learning Repository.
+https://doi.org/10.24432/C5JS49
+数据许可 CC BY 4.0    https://creativecommons.org/licenses/by/4.0/
+方法参考论文文献 [6] 与 [8]，本项目为课程实验实现。
+https://doi.org/10.52202/085713-1121
+https://doi.org/10.52202/085713-3599
